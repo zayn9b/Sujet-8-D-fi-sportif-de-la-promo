@@ -1,7 +1,6 @@
-// Petits composants réutilisables
+import { Loader2 } from 'lucide-react'
 
-// Avatar rond.
-// Si l'utilisateur a une image, on l'affiche ; sinon, l'initiale de son pseudo.
+
 export function UserAvatar({ user, size = 40 }) {
   const style = { width: size, height: size }
 
@@ -26,7 +25,27 @@ export function UserAvatar({ user, size = 40 }) {
   )
 }
 
-// Icône de bulle de discussion (pas le logo officiel Discord)
+export function Loading({ label = 'Chargement…' }) {
+  return (
+    <div role="status" className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
+      <Loader2 className="h-5 w-5 animate-spin" /> {label}
+    </div>
+  )
+}
+
+export function RankBadge({ rank }) {
+  let colors = 'bg-muted text-muted-foreground'
+  if (rank === 1) colors = 'bg-gold text-primary'
+  if (rank === 2) colors = 'bg-silver text-primary'
+  if (rank === 3) colors = 'bg-bronze text-primary-foreground'
+
+  return (
+    <span className={`inline-flex h-8 w-8 items-center justify-center rounded-full font-display text-lg font-bold ${colors}`}>
+      {rank}
+    </span>
+  )
+}
+
 function ChatIcon() {
   return (
     <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
@@ -35,9 +54,7 @@ function ChatIcon() {
   )
 }
 
-// Bouton "Se connecter avec Discord".
-// small = version plus petite (pour le menu).
-// ...props = toutes les autres propriétés (onClick...) transmises au <button>.
+
 export function DiscordButton({ small = false, ...props }) {
   const sizeClass = small ? 'h-9 px-3 text-sm' : 'h-11 px-6'
 

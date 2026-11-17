@@ -14,11 +14,11 @@ function navClass({ isActive }) {
 // Menu affiché en haut de toutes les pages
 export default function Header() {
   const { currentUser, login, logout } = useAuth()
-  const navigate = useNavigate() // permet de changer de page depuis le code
+  const navigate = useNavigate() 
 
   function handleLogout() {
     logout()
-    navigate('/') // retour à l'accueil après la déconnexion
+    navigate('/') 
   }
 
   return (
@@ -41,7 +41,6 @@ export default function Header() {
           )}
         </nav>
 
-        {/* Partie droite : connexion ou utilisateur connecté */}
         <div className="ml-auto flex items-center gap-3">
           {currentUser ? (
             <>

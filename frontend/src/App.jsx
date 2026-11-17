@@ -7,7 +7,6 @@ import NotFoundPage from './pages/NotFoundPage'
 
 function App() {
   return (
-    // AuthProvider entoure tout : chaque composant peut savoir qui est connecté
     <AuthProvider>
       <BrowserRouter>
         <Routes>
