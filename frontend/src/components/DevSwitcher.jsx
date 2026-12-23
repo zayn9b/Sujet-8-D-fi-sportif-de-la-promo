@@ -5,7 +5,6 @@ import { useAuth } from '../context/AuthContext'
 export default function DevSwitcher() {
   const { currentUser, login, logout } = useAuth()
 
-  // Valeur actuelle de la liste : "off", "user" ou "admin"
   const value = currentUser ? currentUser.role : 'off'
 
   function handleChange(event) {
