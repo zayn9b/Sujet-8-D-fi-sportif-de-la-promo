@@ -7,10 +7,11 @@ export default function Layout() {
     <div className="min-h-screen">
       <Header />
 
-      <main className="mx-auto max-w-6xl px-4 py-8">
+      <main>
         <Outlet />
       </main>
 
+      {/* Outil de démo : à SUPPRIMER quand la connexion Discord fonctionnera */}
      
       {import.meta.env.DEV && <DevSwitcher />}
     </div>
