@@ -20,7 +20,7 @@ app.use((req, res, next) => {
 // Authentification Google Sheets avec credentials.json
 const auth = new google.auth.GoogleAuth({
   keyFile: path.join(__dirname, "credentials.json"),
-  scopes: ["https://www." +"googleapis.com" + "/auth/spreadsheets"],
+  scopes: ["https://www." + "googleapis.com" + "/auth/spreadsheets"],
 });
 
 const sheets = google.sheets({ version: "v4", auth });
@@ -89,8 +89,31 @@ app.get("/api/auth/callback", async (req, res) => {
       headers: { Authorization: `Bearer ${tokenData.access_token}` },
     });
     const discordUser = await userRes.json();
+    if (!discordUser.id) {
+      return res.status(400).json({ error: "Profil Discord introuvable." });
+    }
 
-    
+    // Ajoute l'utilisateur à sa première connexion
+    const { data } = await sheets.spreadsheets.values.get({
+      spreadsheetId: SPREADSHEET_ID,
+      range: "'utilisateurs'!A2:A",
+    });
+
+    const dejaInscrit = (data.values || []).flat().includes(discordUser.id);
+
+    if (!dejaInscrit) {
+      await sheets.spreadsheets.values.append({
+        spreadsheetId: SPREADSHEET_ID,
+        range: "'utilisateurs'!A:E",
+        valueInputOption: "RAW",
+        requestBody: {
+          values: [[discordUser.id, discordUser.username, 0, new Date().toISOString(), "USER"]],
+        },
+      });
+    }
+
+
+
     // Création du token de session (valide 24h)
     const sessionToken = crypto.randomUUID();
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
@@ -122,11 +145,11 @@ app.get("/api/auth/callback", async (req, res) => {
     res.redirect(`${process.env.FRONTEND_URL}/?token=${sessionToken}`);
   } catch (error) {
     console.error("Erreur OAuth2 Discord :", error);
-  res.status(500).json({ 
-    error: "Échec de l'authentification Discord.", 
-    details: error.message, 
-    cause: error.cause ? String(error.cause) : null,
-  });
+    res.status(500).json({
+      error: "Échec de l'authentification Discord.",
+      details: error.message,
+      cause: error.cause ? String(error.cause) : null,
+    });
   }
 });
 
@@ -247,20 +270,20 @@ app.get("/api/classement", async (req, res) => {
 });
 
 
-async function verifToken(req, res, next){
+async function verifToken(req, res, next) {
   const token = req.headers.authorization?.replace("Bearer ", "").trim();
-  if(!token){
-    return res.status(401).json({error : "Token manquant"});
+  if (!token) {
+    return res.status(401).json({ error: "Token manquant" });
   }
 
-  try{
-    const {data} = await sheets.spreadsheets.values.get({
-      spreadsheetId : SPREADSHEET_ID,
-      range : "'sessions'!A:C",
+  try {
+    const { data } = await sheets.spreadsheets.values.get({
+      spreadsheetId: SPREADSHEET_ID,
+      range: "'sessions'!A:C",
     });
 
     const lignes = data.values || [];
-    const index = lignes.findIndex(([t])=> t === token);
+    const index = lignes.findIndex(([t]) => t === token);
     const [, discordId, expiration] = lignes[index] || [];
 
     if (!discordId || new Date(expiration) <= new Date()) {
