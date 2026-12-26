@@ -31,7 +31,7 @@ app.get("/health", (req, res) => {
   res.json({ ok: true, message: "Serveur Défi Sportif opérationnel !" });
 });
 
-// Route de test pour lire l'onglet activites de ton Google Sheet
+// Route de test pour lire l'onglet activites du Google Sheet
 app.get("/api/test-sheets", async (req, res) => {
   try {
     const response = await sheets.spreadsheets.values.get({
@@ -85,15 +85,12 @@ app.get("/api/auth/callback", async (req, res) => {
     }
 
     // Récupération du profil Discord
-    // Récupération du profil Discord
     const userRes = await fetch("https://discord.com" + "/api/users/@me", {
       headers: { Authorization: `Bearer ${tokenData.access_token}` },
     });
     const discordUser = await userRes.json();
 
     
-
-
     // Création du token de session (valide 24h)
     const sessionToken = crypto.randomUUID();
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
@@ -248,6 +245,59 @@ app.get("/api/classement", async (req, res) => {
     });
   }
 });
+
+
+async function verifToken(req, res, next){
+  const token = req.headers.authorization?.replace("Bearer ", "").trim();
+  if(!token){
+    return res.status(401).json({error : "Token manquant"});
+  }
+
+  try{
+    const {data} = await sheets.spreadsheets.values.get({
+      spreadsheetId : SPREADSHEET_ID,
+      range : "'sessions'!A:C",
+    });
+
+    const lignes = data.values || [];
+    const index = lignes.findIndex(([t])=> t === token);
+    const [, discordId, expiration] = lignes[index] || [];
+
+    if (!discordId || new Date(expiration) <= new Date()) {
+      return res.status(401).json({ error: "Session invalide ou expirée." });
+    }
+
+    req.discordId = discordId;
+    req.ligneSession = index + 1;
+    next();
+
+  } catch (error) {
+    console.error("Erreur vérification token :", error.message);
+    res.status(500).json({ error: "Impossible de vérifier la session." });
+  }
+}
+
+app.get("/api/moi", verifToken, (req, res) => {
+  res.json({ discord_id: req.discordId });
+});
+
+
+// Déconnexion : la session expire immédiatement
+app.post("/api/deconnexion", verifToken, async (req, res) => {
+  try {
+    await sheets.spreadsheets.values.update({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `'sessions'!C${req.ligneSession}`,
+      valueInputOption: "RAW",
+      requestBody: { values: [[new Date().toISOString()]] },
+    });
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("Erreur déconnexion :", error.message);
+    res.status(500).json({ error: "Déconnexion impossible." });
+  }
+});
+
 
 // Démarrage du serveur TOUJOURS à la fin du fichier
 const PORT = process.env.PORT || 5000;
