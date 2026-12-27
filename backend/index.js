@@ -107,7 +107,7 @@ app.get("/api/auth/callback", async (req, res) => {
         range: "'utilisateurs'!A:E",
         valueInputOption: "RAW",
         requestBody: {
-          values: [[discordUser.id, discordUser.username, 0, new Date().toISOString(), "USER"]],
+          values: [[discordUser.id, discordUser.username, "participant", "", ""]],
         },
       });
     }
