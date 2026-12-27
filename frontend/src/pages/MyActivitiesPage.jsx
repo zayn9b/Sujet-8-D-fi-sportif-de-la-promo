@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router'
 import { useAuth } from '../context/AuthContext'
-import { addActivity, getParticipant, getSports } from '../services/api' // NOUVEAU : addActivity
+import { addActivity, getParticipant, getSports, updateActivity } from '../services/api' // NOUVEAU : updateActivity
 import { formatDate } from '../lib/format'
 import { Loading } from '../components/common'
 
@@ -22,6 +22,7 @@ export default function MyActivitiesPage() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [sending, setSending] = useState(false)
+  const [editingId, setEditingId] = useState(null)
 
 
   useEffect(() => {
@@ -37,9 +38,33 @@ export default function MyActivitiesPage() {
     loadActivities()
   }, [currentUser])
 
+  // Renvoie le nom d'un sport ('randonnee' → 'Randonnée')
   function sportLabel(sportId) {
     const found = sports.find((s) => s.id === sportId)
     return found ? found.label : sportId
+  }
+
+  function resetForm() {
+    setEditingId(null)
+    setSport('')
+    setDuree('')
+    setJour(today())
+  }
+
+  function startEdit(activity) {
+    setEditingId(activity.id_activite)
+    setSport(activity.type_sport)
+    setDuree(String(activity.duree_minutes))
+    setJour(activity.jour)
+    setError('')
+    setSuccess('')
+    window.scrollTo({ top: 0, behavior: 'smooth' }) // on remonte vers le formulaire
+  }
+
+  function cancelEdit() {
+    resetForm()
+    setError('')
+    setSuccess('')
   }
 
   async function handleSubmit(event) {
@@ -47,6 +72,7 @@ export default function MyActivitiesPage() {
     setError('')
     setSuccess('')
 
+    // Vérifications avant d'envoyer
     const minutes = Number(duree)
     if (!sport) {
       setError('Choisis un sport.')
@@ -61,14 +87,23 @@ export default function MyActivitiesPage() {
       return
     }
 
+   
     setSending(true)
     try {
-      const result = await addActivity({ sport, duree: minutes, jour })
-      setSuccess(`Activité ajoutée : ${result.points} points gagnés.`)
-      setDuree('')
-      loadActivities() // on recharge la liste pour voir la nouvelle activité
+      const activity = { sport, duree: minutes, jour }
+
+      if (editingId) {
+        const result = await updateActivity(editingId, activity)
+        setSuccess(`Activité corrigée : ${result.points} points.`)
+      } else {
+        const result = await addActivity(activity)
+        setSuccess(`Activité ajoutée : ${result.points} points gagnés.`)
+      }
+
+      resetForm()
+      loadActivities() 
     } catch (err) {
-      setError(err.message) // message du backend (ex : "Sport absent du barème.")
+      setError(err.message) 
     } finally {
       setSending(false)
     }
@@ -90,9 +125,12 @@ export default function MyActivitiesPage() {
       <h1 className="text-5xl font-extrabold uppercase">Mes activités</h1>
       <p className="mt-2 text-muted-foreground">Déclare et corrige tes séances de sport.</p>
 
-      {/* NOUVEAU : formulaire de déclaration */}
+      {/* Formulaire : déclarer ou corriger */}
       <form onSubmit={handleSubmit} className="mt-6 rounded-xl border bg-card p-6 shadow-card">
-        <h2 className="text-2xl font-bold uppercase">Déclarer une activité</h2>
+        {/* NOUVEAU : le titre change selon le mode */}
+        <h2 className="text-2xl font-bold uppercase">
+          {editingId ? 'Corriger une activité' : 'Déclarer une activité'}
+        </h2>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
           <label className="flex flex-col gap-1 text-sm font-medium">
@@ -141,13 +179,26 @@ export default function MyActivitiesPage() {
           <p className="mt-4 rounded-lg bg-accent/20 px-3 py-2 text-sm">{success}</p>
         )}
 
-        <button
-          type="submit"
-          disabled={sending}
-          className="mt-4 h-11 rounded-lg bg-accent px-6 font-semibold text-accent-foreground hover:opacity-90 disabled:opacity-50"
-        >
-          {sending ? 'Envoi…' : 'Déclarer'}
-        </button>
+        <div className="mt-4 flex gap-3">
+          <button
+            type="submit"
+            disabled={sending}
+            className="h-11 rounded-lg bg-accent px-6 font-semibold text-accent-foreground hover:opacity-90 disabled:opacity-50"
+          >
+            {sending ? 'Envoi…' : editingId ? 'Enregistrer' : 'Déclarer'}
+          </button>
+
+          {/* NOUVEAU : bouton Annuler, seulement en mode correction */}
+          {editingId && (
+            <button
+              type="button"
+              onClick={cancelEdit}
+              className="h-11 rounded-lg bg-secondary px-6 font-semibold text-secondary-foreground hover:opacity-90"
+            >
+              Annuler
+            </button>
+          )}
+        </div>
       </form>
 
       {/* Liste de mes activités */}
@@ -165,15 +216,29 @@ export default function MyActivitiesPage() {
                 <th className="p-3">Sport</th>
                 <th className="p-3 text-right">Durée</th>
                 <th className="p-3 text-right">Points</th>
+                <th className="p-3 text-right">Action</th>
               </tr>
             </thead>
             <tbody>
               {activities.map((activity) => (
-                <tr key={activity.id_activite} className="border-t">
+                <tr
+                  key={activity.id_activite}
+                  className={`border-t ${editingId === activity.id_activite ? 'bg-accent/15' : ''}`}
+                >
                   <td className="p-3">{formatDate(activity.jour)}</td>
                   <td className="p-3">{sportLabel(activity.type_sport)}</td>
                   <td className="p-3 text-right">{activity.duree_minutes} min</td>
                   <td className="p-3 text-right font-display text-xl font-bold">{activity.points_gagnes}</td>
+                  {/* NOUVEAU : bouton Corriger */}
+                  <td className="p-3 text-right">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(activity)}
+                      className="rounded-lg border px-3 py-1 text-sm font-medium hover:bg-muted"
+                    >
+                      Corriger
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
