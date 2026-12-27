@@ -476,7 +476,23 @@ admin.post("/deconnecter/:discordId", async (req, res) => {
   if (data.length) await ecrire(data);
   res.json({ sessions_fermees: data.length });
 });
-
+// Lire le barème actuel (pour l'afficher dans l'administration)
+admin.get("/bareme", async (req, res) => {
+  try {
+    const lignes = await lire("'Bareme'!A2:C");
+    const bareme = lignes
+      .filter(([sport]) => sport) // on ignore les lignes vides
+      .map(([sport, points_par_minute, plafond_quotidien]) => ({
+        sport,
+        points_par_minute: nombre(points_par_minute) || 0,
+        plafond_quotidien: nombre(plafond_quotidien) || 0,
+      }));
+    res.json({ bareme });
+  } catch (error) {
+    console.error("Erreur lecture barème :", error.message);
+    res.status(500).json({ error: "Impossible de lire le barème." });
+  }
+});
 // Définir le barème d'un sport
 admin.put("/bareme", async (req, res) => {
   const { sport, points_par_minute, plafond_quotidien } = req.body || {};
