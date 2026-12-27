@@ -1,5 +1,6 @@
-const API_URL = 'http://localhost:5000'
-
+// Adresse du backend : lue dans frontend/.env (VITE_API_URL),
+// sinon l'adresse locale par défaut
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000'
 // Liste des sports (provisoire : doit correspondre aux noms de l'onglet Bareme)
 const SPORTS = [
   { id: 'course', label: 'Course à pied' },
