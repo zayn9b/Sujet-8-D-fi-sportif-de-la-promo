@@ -162,16 +162,22 @@ export function adminUpdateActivity(id, activity) {
   })
 }
 
-// Déconnecter un utilisateur : toutes ses sessions expirent (POST /api/admin/deconnecter/:discordId)
+// Déconnecter un utilisateur : toutes ses sessions expirent ===================================
 export function adminLogoutUser(discordId) {
   return authFetch(`/api/admin/deconnecter/${encodeURIComponent(discordId)}`, {
     method: 'POST',
   })
 }
 
-// Remettre à zéro le classement du mois actif (POST /api/admin/remise-a-zero)
+// Remettre à zéro le classement du mois actif ==================================
 export function resetLeaderboard() {
   return authFetch('/api/admin/remise-a-zero', {
     method: 'POST',
   })
+}
+
+// Liste des discord_id actuellement connectés======================================
+export async function getActiveSessions() {
+  const { connectes } = await authFetch('/api/admin/sessions')
+  return connectes
 }

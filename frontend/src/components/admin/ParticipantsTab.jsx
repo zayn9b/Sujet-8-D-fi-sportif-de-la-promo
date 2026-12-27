@@ -1,7 +1,7 @@
-// Onglet "Participants" : liste des utilisateurs, avec un bouton pour les déconnecter
+// Onglet "Participants" : liste des utilisateurs, leur état de connexion,
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
-import { adminLogoutUser, getLeaderboard } from '../../services/api'
+import { adminLogoutUser, getActiveSessions, getLeaderboard } from '../../services/api' // NOUVEAU : getActiveSessions
 import { Loading, UserAvatar } from '../common'
 
 export default function ParticipantsTab() {
@@ -9,14 +9,24 @@ export default function ParticipantsTab() {
 
   // users = tous les utilisateurs (null pendant le chargement)
   const [users, setUsers] = useState(null)
+  // NOUVEAU : connected = les discord_id des utilisateurs connectés
+  const [connected, setConnected] = useState([])
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
-  // On charge la liste des utilisateurs, triée par pseudo
+  // NOUVEAU : charge (ou recharge) la liste des connectés
+  function loadSessions() {
+    getActiveSessions()
+      .then((list) => setConnected(list))
+      .catch((err) => setError(err.message))
+  }
+
+  // Au chargement : les utilisateurs (triés par pseudo) et les connectés
   useEffect(() => {
     getLeaderboard('all').then((list) => {
       setUsers([...list].sort((a, b) => a.username.localeCompare(b.username)))
     })
+    loadSessions()
   }, [])
 
   // Déconnecter un utilisateur (après confirmation)
@@ -28,6 +38,7 @@ export default function ParticipantsTab() {
     try {
       const result = await adminLogoutUser(user.discord_id)
       setMessage(`${user.username} a été déconnecté (${result.sessions_fermees} session(s) fermée(s)).`)
+      loadSessions() // NOUVEAU : on met à jour les états de connexion
     } catch (err) {
       setError(err.message)
     }
@@ -51,34 +62,51 @@ export default function ParticipantsTab() {
           <thead className="bg-muted text-sm text-muted-foreground">
             <tr>
               <th className="p-3">Participant</th>
+              <th className="p-3">État</th>
               <th className="p-3 text-right">Action</th>
             </tr>
           </thead>
           <tbody>
-            {users.map((user) => (
-              <tr key={user.discord_id} className="border-t">
-                <td className="p-3">
-                  <span className="flex items-center gap-3">
-                    <UserAvatar user={user} size={36} />
-                    {user.username}
-                  </span>
-                </td>
-                <td className="p-3 text-right">
-                  {/* On ne peut pas se déconnecter soi-même depuis ici */}
-                  {user.discord_id === currentUser.discord_id ? (
-                    <span className="text-sm text-muted-foreground">C'est toi</span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleLogout(user)}
-                      className="rounded-lg bg-destructive px-3 py-1 text-sm font-medium text-destructive-foreground hover:opacity-90"
-                    >
-                      Déconnecter
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
+            {users.map((user) => {
+              // NOUVEAU : est-ce que cet utilisateur est connecté ?
+              const isConnected = connected.includes(user.discord_id)
+              const isMe = user.discord_id === currentUser.discord_id
+
+              return (
+                <tr key={user.discord_id} className="border-t">
+                  <td className="p-3">
+                    <span className="flex items-center gap-3">
+                      <UserAvatar user={user} size={36} />
+                      {user.username}
+                    </span>
+                  </td>
+
+                  {/* NOUVEAU : badge d'état */}
+                  <td className="p-3">
+                    {isConnected ? (
+                      <span className="rounded-full bg-accent/30 px-2 py-0.5 text-xs font-semibold">Connecté</span>
+                    ) : (
+                      <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Déconnecté</span>
+                    )}
+                  </td>
+
+                  {/* Bouton seulement si l'utilisateur est connecté, et si ce n'est pas moi */}
+                  <td className="p-3 text-right">
+                    {isMe ? (
+                      <span className="text-sm text-muted-foreground">C'est toi</span>
+                    ) : isConnected ? (
+                      <button
+                        type="button"
+                        onClick={() => handleLogout(user)}
+                        className="rounded-lg bg-destructive px-3 py-1 text-sm font-medium text-destructive-foreground hover:opacity-90"
+                      >
+                        Déconnecter
+                      </button>
+                    ) : null}
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
