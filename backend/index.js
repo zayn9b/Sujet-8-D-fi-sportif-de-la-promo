@@ -300,6 +300,29 @@ async function verifToken(req, res, next) {
   }
 }
 
+// laisse passer uniquement les admins
+async function verifAdmin(req, res, next) {
+  try {
+    const { data } = await sheets.spreadsheets.values.get({
+      spreadsheetId: SPREADSHEET_ID,
+      range: "'utilisateurs'!A2:E",
+    });
+    const ligne = (data.values || []).find(([id]) => id === req.discordId);
+
+    if (ligne?.[4] !== "ADMIN") {
+      return res.status(403).json({ error: "Réservé aux administrateurs" });
+    }
+    next();
+  } catch (error) {
+    console.error("Erreur vérification admin :", error.message);
+    res.status(500).json({ error: "Impossible de vérifier le rôle" });
+  }
+}
+
+app.get("/api/admin/moi", verifToken, verifierAdmin, (req, res) => {
+  res.json({ admin: true });
+});
+
 app.get("/api/moi", verifToken, (req, res) => {
   res.json({ discord_id: req.discordId });
 });
