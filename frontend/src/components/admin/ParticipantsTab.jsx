@@ -1,27 +1,25 @@
 // Onglet "Participants" : liste des utilisateurs, leur état de connexion,
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
-import { adminLogoutUser, getActiveSessions, getLeaderboard } from '../../services/api' // NOUVEAU : getActiveSessions
+import { adminLogoutUser, getActiveSessions, getLeaderboard } from '../../services/api'
 import { Loading, UserAvatar } from '../common'
+import ConfirmDialog from '../ConfirmDialog' // NOUVEAU
 
 export default function ParticipantsTab() {
   const { currentUser } = useAuth()
 
-  // users = tous les utilisateurs (null pendant le chargement)
   const [users, setUsers] = useState(null)
-  // NOUVEAU : connected = les discord_id des utilisateurs connectés
   const [connected, setConnected] = useState([])
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [userToLogout, setUserToLogout] = useState(null)
 
-  // NOUVEAU : charge (ou recharge) la liste des connectés
   function loadSessions() {
     getActiveSessions()
       .then((list) => setConnected(list))
       .catch((err) => setError(err.message))
   }
 
-  // Au chargement : les utilisateurs (triés par pseudo) et les connectés
   useEffect(() => {
     getLeaderboard('all').then((list) => {
       setUsers([...list].sort((a, b) => a.username.localeCompare(b.username)))
@@ -29,16 +27,15 @@ export default function ParticipantsTab() {
     loadSessions()
   }, [])
 
-  // Déconnecter un utilisateur (après confirmation)
-  async function handleLogout(user) {
-    if (!window.confirm(`Déconnecter ${user.username} ?`)) return
-
+  async function confirmLogout() {
+    const user = userToLogout
+    setUserToLogout(null) // on ferme la fenêtre
     setMessage('')
     setError('')
     try {
       const result = await adminLogoutUser(user.discord_id)
       setMessage(`${user.username} a été déconnecté (${result.sessions_fermees} session(s) fermée(s)).`)
-      loadSessions() // NOUVEAU : on met à jour les états de connexion
+      loadSessions()
     } catch (err) {
       setError(err.message)
     }
@@ -68,7 +65,7 @@ export default function ParticipantsTab() {
           </thead>
           <tbody>
             {users.map((user) => {
-              // NOUVEAU : est-ce que cet utilisateur est connecté ?
+              // Est-ce que cet utilisateur est connecté ? Est-ce moi ?
               const isConnected = connected.includes(user.discord_id)
               const isMe = user.discord_id === currentUser.discord_id
 
@@ -81,7 +78,7 @@ export default function ParticipantsTab() {
                     </span>
                   </td>
 
-                  {/* NOUVEAU : badge d'état */}
+                  {/* Badge d'état */}
                   <td className="p-3">
                     {isConnected ? (
                       <span className="rounded-full bg-accent/30 px-2 py-0.5 text-xs font-semibold">Connecté</span>
@@ -97,7 +94,7 @@ export default function ParticipantsTab() {
                     ) : isConnected ? (
                       <button
                         type="button"
-                        onClick={() => handleLogout(user)}
+                        onClick={() => setUserToLogout(user)} // NOUVEAU : ouvre la fenêtre
                         className="rounded-lg bg-destructive px-3 py-1 text-sm font-medium text-destructive-foreground hover:opacity-90"
                       >
                         Déconnecter
@@ -110,6 +107,17 @@ export default function ParticipantsTab() {
           </tbody>
         </table>
       </div>
+
+      {/* NOUVEAU : fenêtre de confirmation */}
+      <ConfirmDialog
+        open={userToLogout !== null}
+        title="Déconnecter ?"
+        message={userToLogout ? `${userToLogout.username} devra se reconnecter avec Discord.` : ''}
+        confirmLabel="Déconnecter"
+        danger
+        onConfirm={confirmLogout}
+        onCancel={() => setUserToLogout(null)}
+      />
     </div>
   )
 }
