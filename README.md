@@ -95,3 +95,20 @@ Le bot démarre avec `node index.js`. Il doit être ajouté au serveur avec les 
 | `/abc-classement` | `sport` (facultatif) | Affiche les 10 premiers |
 | `/abc-points` | `participant` (obligatoire) | Points du mois d'un participant |
 | `/abc-declarer` | `sport`, `duree` en minutes, `date` AAAA-MM-JJ (facultative) | Déclare une activité. Il faut une session valide (connexion sur le site) |
+
+
+
+## Barème des points
+
+Barème défini par le groupe, faute de barème fourni. Les valeurs restent modifiables par un administrateur.
+
+| sport | points_par_minute | plafond_quotidien |
+| :--- | :--- | :--- |
+| course | 1 | 60 |
+| velo | 0,5 | 60 |
+| natation | 1,5 | 60 |
+| musculation | 0,8 | 50 |
+| football | 0,8 | 60 |
+| basketball | 0,8 | 60 |
+| randonnee | 0,5 | 80 |
+| yoga | 0,5 | 40 |
