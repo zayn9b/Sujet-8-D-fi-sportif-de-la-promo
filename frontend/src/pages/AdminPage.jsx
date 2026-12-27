@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { Loading } from '../components/common'
 import ParticipantsTab from '../components/admin/ParticipantsTab'
 import ActivitiesTab from '../components/admin/ActivitiesTab'
+import ScoringTab from '../components/admin/ScoringTab'
 
 // Les onglets de la page
 const TABS = [
@@ -66,7 +67,8 @@ export default function AdminPage() {
             <div className="mt-6">
                 {tab === 'participants' && <ParticipantsTab />}
                 {tab === 'activites' && <ActivitiesTab />}
-                {(tab === 'bareme' || tab === 'reset') && <p className="text-muted-foreground">Onglet en construction.</p>}
+                {tab === 'bareme' && <ScoringTab />}
+                {tab === 'reset' && <p className="text-muted-foreground">Onglet en construction.</p>}
             </div>
         </div>
     )
