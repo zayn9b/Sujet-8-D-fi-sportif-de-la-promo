@@ -61,3 +61,25 @@ Dépôt Git avec un historique de commits régulier et lisible, auquel chaque me
 
 README : installation, configuration, liste des commandes du bot.
 Soutenance individuelle : démonstration en direct, puis modification de code demandée en séance sur votre propre projet.
+
+
+## Installation
+
+1. `cd backend && npm install`
+2. Copier `.env.example` en `.env` et remplir les valeurs (`PORT=5000`).
+3. Placer la clé du compte de service Google dans `backend/credentials.json` (ne jamais la publier).
+4. Partager le spreadsheet en Éditeur avec l'adresse `client_email` de cette clé.
+5. Lancer l'API : `node index.js`
+6. Dans un second terminal : `cd frontend && npm install && npm run dev`
+
+## Spreadsheet (schéma de données)
+
+| Onglet | Colonnes |
+|---|---|
+| utilisateurs | discord_id, username, role (participant ou admin), session_token, token_expires_at (ces deux dernières non utilisées) |
+| sessions | token, discord_id, expires_at |
+| activites | id, discord_id, sport, duration_min, date, points, updated_at |
+| Bareme | sport, points_par_minute, plafond_quotidien |
+| Config | cle, valeur (mois_actif au format AAAA-MM) |
+
+Le plafond s'applique par participant, par sport et par jour.
