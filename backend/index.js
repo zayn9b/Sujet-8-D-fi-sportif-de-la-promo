@@ -217,7 +217,10 @@ app.get("/api/classement", async (req, res) => {
     ]);
 
     const usersRows = usersResponse.data.values || [];
-    const activitiesRows = activitiesResponse.data.values || [];
+    const config = await lire("'Config'!A2:B");
+const mois = config.find(([cle]) => cle === "mois_actif")?.[1];
+const activitiesRows = (activitiesResponse.data.values || [])
+  .filter((r) => !mois || String(r[4] || "").startsWith(mois));
     const scores = new Map();
 
     for (const [discordId, username] of usersRows) {
