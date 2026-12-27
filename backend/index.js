@@ -308,6 +308,7 @@ async function verifToken(req, res, next) {
   }
 }
 
+
 // Qui est connecté ? Renvoie l'identifiant, le pseudo et le rôle
 app.get("/api/moi", verifToken, async (req, res) => {
   try {
@@ -464,6 +465,24 @@ admin.put("/activites/:id", async (req, res) => {
 
   await ecrire([{ range: `'activites'!C${index + 2}:G${index + 2}`, values: [valeurs] }]);
   res.json({ points: valeurs[3] });
+});
+
+// Liste des utilisateurs avec leur rôle (pour l'onglet Participants)
+admin.get("/utilisateurs", async (req, res) => {
+  try {
+    const lignes = await lire("'utilisateurs'!A2:C"); // discord_id, username, role
+    const utilisateurs = lignes
+      .filter(([discordId]) => discordId) // on ignore les lignes vides
+      .map(([discord_id, username, role]) => ({
+        discord_id,
+        username: username || "Anonyme",
+        role: role || "participant",
+      }));
+    res.json({ utilisateurs });
+  } catch (error) {
+    console.error("Erreur lecture utilisateurs :", error.message);
+    res.status(500).json({ error: "Impossible de lire les utilisateurs." });
+  }
 });
 //Liste des discord_id qui ont au moins une session encore valide=============================
 admin.get("/sessions", async (req, res) => {
