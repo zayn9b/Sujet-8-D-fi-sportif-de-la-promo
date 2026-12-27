@@ -165,7 +165,7 @@ app.get("/api/participants/:discord_id", async (req, res) => {
       }),
       sheets.spreadsheets.values.get({
         spreadsheetId: SPREADSHEET_ID,
-        range: "'activites'!A2:F",
+        range: "'activites'!A2:G",
       }),
     ]);
 
@@ -185,7 +185,9 @@ app.get("/api/participants/:discord_id", async (req, res) => {
     res.json({
       discord_id: targetId,
       username: userRow ? userRow[1] : "Inconnu",
-      date_dern_maj: userRow ? userRow[3] || null : null,
+      date_dern_maj: (activitiesRes.data.values || [])
+  .filter((r) => r[1] === targetId)
+  .map((r) => r[6]).filter(Boolean).sort().at(-1) || null,
       total_points: totalPoints,
       activites: userActivities,
     });
@@ -210,7 +212,7 @@ app.get("/api/classement", async (req, res) => {
       }),
       sheets.spreadsheets.values.get({
         spreadsheetId: SPREADSHEET_ID,
-        range: "'activites'!A2:F",
+        range: "'activites'!A2:G",
       }),
     ]);
 
@@ -218,18 +220,18 @@ app.get("/api/classement", async (req, res) => {
     const activitiesRows = activitiesResponse.data.values || [];
     const scores = new Map();
 
-    for (const [discordId, username, , lastUpdate] of usersRows) {
+    for (const [discordId, username] of usersRows) {
       if (!discordId) continue;
 
       scores.set(discordId, {
         discord_id: discordId,
         username: username || "Anonyme",
         total_points: 0,
-        date_dern_maj: lastUpdate || null,
+        date_dern_maj: null,
       });
     }
 
-    for (const [, discordId, sport, , , points] of activitiesRows) {
+    for (const [, discordId, sport, , , points, updatedAt] of activitiesRows) {
       if (!discordId) continue;
 
       const normalizedSport = String(sport || "").trim().toLowerCase();
@@ -252,6 +254,9 @@ app.get("/api/classement", async (req, res) => {
       }
 
       participant.total_points += numericPoints;
+      if (updatedAt && (!participant.date_dern_maj || updatedAt > participant.date_dern_maj)) {
+  participant.date_dern_maj = updatedAt;
+}
     }
 
     const classement = [...scores.values()].sort(
@@ -286,7 +291,7 @@ async function verifToken(req, res, next) {
     const index = lignes.findIndex(([t]) => t === token);
     const [, discordId, expiration] = lignes[index] || [];
 
-    if (!discordId || new Date(expiration) <= new Date()) {
+    if (!discordId || !(new Date(expiration) > new Date())) {
       return res.status(401).json({ error: "Session invalide ou expirée." });
     }
 
