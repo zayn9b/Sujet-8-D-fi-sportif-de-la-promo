@@ -465,6 +465,23 @@ admin.put("/activites/:id", async (req, res) => {
   await ecrire([{ range: `'activites'!C${index + 2}:G${index + 2}`, values: [valeurs] }]);
   res.json({ points: valeurs[3] });
 });
+//Liste des discord_id qui ont au moins une session encore valide=============================
+admin.get("/sessions", async (req, res) => {
+  try {
+    const maintenant = new Date();
+    const lignes = await lire("'sessions'!A2:C"); // token, discord_id, expires_at
+
+    const connectes = lignes
+      .filter(([, discordId, expiration]) => discordId && new Date(expiration) > maintenant)
+      .map(([, discordId]) => discordId);
+
+    // new Set(...) enlève les doublons (une personne peut avoir plusieurs sessions)
+    res.json({ connectes: [...new Set(connectes)] });
+  } catch (error) {
+    console.error("Erreur lecture sessions :", error.message);
+    res.status(500).json({ error: "Impossible de lire les sessions." });
+  }
+});
 
 // Déconnecter un utilisateur
 admin.post("/deconnecter/:discordId", async (req, res) => {
