@@ -83,3 +83,15 @@ Soutenance individuelle : démonstration en direct, puis modification de code de
 | Config | cle, valeur (mois_actif au format AAAA-MM) |
 
 Le plafond s'applique par participant, par sport et par jour.
+
+
+## Bot Discord
+
+Dans `backend/.env` : `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID` et `TRIGRAMME`.
+Le bot démarre avec `node index.js`. Il doit être ajouté au serveur avec les scopes `bot` et `applications.commands`.
+
+| Commande | Paramètres | Effet |
+|---|---|---|
+| `/abc-classement` | `sport` (facultatif) | Affiche les 10 premiers |
+| `/abc-points` | `participant` (obligatoire) | Points du mois d'un participant |
+| `/abc-declarer` | `sport`, `duree` en minutes, `date` AAAA-MM-JJ (facultative) | Déclare une activité. Il faut une session valide (connexion sur le site) |
