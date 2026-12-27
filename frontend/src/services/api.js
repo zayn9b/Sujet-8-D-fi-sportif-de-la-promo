@@ -104,3 +104,43 @@ export async function logoutRequest() {
   }
   removeToken()
 }
+
+// ===== Mes activités =====
+
+// Envoie une demande protégée au backend : ajoute le token et lit la réponse.
+
+async function authFetch(path, options = {}) {
+  const res = await fetch(`${API_URL}${path}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${getToken()}`,
+    },
+  })
+
+  // On lit la réponse (si elle est vide ou illisible, on prend un objet vide)
+  const data = await res.json().catch(() => ({}))
+
+  if (!res.ok) {
+    throw new Error(data.error || 'Erreur du serveur')
+  }
+  return data
+}
+
+// Déclarer une activité (POST /api/activites)
+// activity = { sport, duree, jour }, par exemple { sport: 'velo', duree: 45, jour: '2026-12-27' }
+// Le backend calcule les points avec le barème et le plafond
+export function addActivity(activity) {
+  return authFetch('/api/activites', {
+    method: 'POST',
+    body: JSON.stringify(activity),
+  })
+}
+
+// Corriger une de ses activités (PUT /api/activites/:id)
+export function updateActivity(id, activity) {
+  return authFetch(`/api/activites/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(activity),
+  })
+}
