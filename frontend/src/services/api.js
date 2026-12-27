@@ -58,35 +58,19 @@ export async function getSports() {
   return SPORTS
 }
 
-// Classement (comme GET /api/classement?sport=... du backend).
+// Classement : vient du vrai backend (GET /api/classement?sport=...)
 // sport = 'all' pour tous les sports, ou l'id d'un sport ('velo', 'yoga'...)
 export async function getLeaderboard(sport = 'all') {
-  await wait(300)
-
-  // Pour chaque utilisateur, on additionne ses points
-  const rows = FAKE_USERS.map((user) => {
-    let total_points = 0
-
-    for (const activity of FAKE_ACTIVITIES) {
-      // On compte l'activité si elle est à cet utilisateur
-      // ET (on veut tous les sports OU c'est le bon sport)
-      if (activity.discord_id === user.discord_id && (sport === 'all' || activity.type_sport === sport)) {
-        total_points += activity.points_gagnes
-      }
-    }
-
-    return { discord_id: user.discord_id, username: user.username, total_points, date_dern_maj: user.date_dern_maj }
-  })
-
-  // Tri : le plus de points en premier
-  rows.sort((a, b) => b.total_points - a.total_points)
-
+  const filtre = sport === 'all' ? '' : sport
+  const res = await fetch(`http://localhost:5000/api/classement?sport=${encodeURIComponent(filtre)}`)
+  if (!res.ok) throw new Error('Classement indisponible')
+  const { classement } = await res.json()
   // Le backend ne donne pas le rang : on l'ajoute ici (1, 2, 3...)
-  return rows.map((row, index) => ({ ...row, rank: index + 1 }))
+  return classement.map((row, index) => ({ ...row, rank: index + 1 }))
 }
 
 // Fiche d'un participant (comme GET /api/participants/:discord_id du backend)
-// Renvoie null si le participant n'existe pas
+// Pour l'instant : données fictives. Renvoie null si le participant n'existe pas
 export async function getParticipant(discordId) {
   await wait(300)
 
