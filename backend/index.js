@@ -413,6 +413,91 @@ app.put("/api/activites/:id", verifToken, async (req, res) => {
 
 
 
+
+
+
+
+
+
+// ===== Administration =====
+async function verifAdmin(req, res, next) {
+  try {
+    const users = await lire("'utilisateurs'!A2:C");
+    const moi = users.find((r) => r[0] === req.discordId);
+    if (moi?.[2] !== "admin") return res.status(403).json({ error: "Réservé à l'administrateur." });
+    next();
+  } catch (error) {
+    res.status(500).json({ error: "Vérification du rôle impossible." });
+  }
+}
+
+const admin = express.Router();
+app.use("/api/admin", verifToken, verifAdmin, admin);
+
+const ecrire = (data) => sheets.spreadsheets.values.batchUpdate({
+  spreadsheetId: SPREADSHEET_ID,
+  requestBody: { valueInputOption: "RAW", data },
+});
+
+// Modifier l'activité de n'importe qui
+admin.put("/activites/:id", async (req, res) => {
+  const activites = await lire("'activites'!A2:G");
+  const index = activites.findIndex((r) => r[0] === req.params.id);
+  if (index === -1) return res.status(404).json({ error: "Activité introuvable." });
+
+  const { erreur, valeurs } = await preparerActivite(req.body, activites[index][1], req.params.id);
+  if (erreur) return res.status(400).json({ error: erreur });
+
+  await ecrire([{ range: `'activites'!C${index + 2}:G${index + 2}`, values: [valeurs] }]);
+  res.json({ points: valeurs[3] });
+});
+
+// Déconnecter un utilisateur
+admin.post("/deconnecter/:discordId", async (req, res) => {
+  const maintenant = new Date().toISOString();
+  const data = (await lire("'sessions'!A:C"))
+    .map((r, i) => ({ id: r[1], range: `'sessions'!C${i + 1}` }))
+    .filter((s) => s.id === req.params.discordId)
+    .map((s) => ({ range: s.range, values: [[maintenant]] }));
+  if (data.length) await ecrire(data);
+  res.json({ sessions_fermees: data.length });
+});
+
+// Définir le barème d'un sport
+admin.put("/bareme", async (req, res) => {
+  const { sport, points_par_minute, plafond_quotidien } = req.body || {};
+  if (typeof sport !== "string" || !sport.trim() || !(points_par_minute >= 0) || !(plafond_quotidien >= 0)) {
+    return res.status(400).json({ error: "Barème invalide." });
+  }
+  const index = (await lire("'Bareme'!A2:C"))
+    .findIndex(([s]) => s?.trim().toLowerCase() === sport.trim().toLowerCase());
+  const values = [[sport.trim(), Number(points_par_minute), Number(plafond_quotidien)]];
+
+  if (index === -1) {
+    await sheets.spreadsheets.values.append({
+      spreadsheetId: SPREADSHEET_ID, range: "'Bareme'!A:C",
+      valueInputOption: "RAW", requestBody: { values },
+    });
+  } else {
+await ecrire([{ range: `'Bareme'!A${index + 2}:C${index + 2}`, values }]);  }
+  res.json({ ok: true });
+});
+
+// Remettre à zéro le classement du mois
+admin.post("/remise-a-zero", async (req, res) => {
+  const mois = (await lire("'Config'!A2:B")).find(([c]) => c === "mois_actif")?.[1];
+  if (!mois) return res.status(400).json({ error: "mois_actif manquant." });
+
+  const data = (await lire("'activites'!A2:G"))
+    .map((r, i) => ({ jour: String(r[4] || ""), range: `'activites'!F${i + 2}` }))
+    .filter((a) => a.jour.startsWith(mois))
+    .map((a) => ({ range: a.range, values: [[0]] }));
+  if (data.length) await ecrire(data);
+  res.json({ activites_remises_a_zero: data.length });
+}); 
+
+
+
 // Démarrage du serveur TOUJOURS à la fin du fichier
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
