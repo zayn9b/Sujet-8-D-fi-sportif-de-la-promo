@@ -84,3 +84,32 @@ export async function getLeaderboard(sport = 'all') {
   // Le backend ne donne pas le rang : on l'ajoute ici (1, 2, 3...)
   return rows.map((row, index) => ({ ...row, rank: index + 1 }))
 }
+
+// Fiche d'un participant (comme GET /api/participants/:discord_id du backend)
+// Renvoie null si le participant n'existe pas
+export async function getParticipant(discordId) {
+  await wait(300)
+
+  // On cherche l'utilisateur
+  const user = FAKE_USERS.find((u) => u.discord_id === discordId)
+  if (!user) return null
+
+  // Ses activités, de la plus récente à la plus ancienne
+  const activites = FAKE_ACTIVITIES
+    .filter((activity) => activity.discord_id === discordId)
+    .sort((a, b) => b.jour.localeCompare(a.jour))
+
+  // Son total de points
+  let total_points = 0
+  for (const activity of activites) {
+    total_points += activity.points_gagnes
+  }
+
+  return {
+    discord_id: user.discord_id,
+    username: user.username,
+    date_dern_maj: user.date_dern_maj,
+    total_points,
+    activites,
+  }
+}
