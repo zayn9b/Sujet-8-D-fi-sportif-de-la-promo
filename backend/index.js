@@ -327,10 +327,93 @@ app.post("/api/deconnexion", verifToken, async (req, res) => {
 });
 
 
+
+// ===== Activités =====
+async function lire(range) {
+  const { data } = await sheets.spreadsheets.values.get({ spreadsheetId: SPREADSHEET_ID, range });
+  return data.values || [];
+}
+
+const nombre = (v) => Number(String(v).replace(",", "."));
+
+// Vérifie la saisie et calcule les points (plafond par sport et par jour)
+async function preparerActivite(body, discordId, idExclu) {
+  const { sport, duree, jour } = body || {};
+  const minutes = Number(duree);
+  if (typeof sport !== "string" || !Number.isInteger(minutes) || minutes < 1 || minutes > 1440
+      || !/^\d{4}-\d{2}-\d{2}$/.test(jour)) {
+    return { erreur: "Sport, durée ou jour invalide." };
+  }
+
+  const [bareme, activites] = await Promise.all([lire("'Bareme'!A2:C"), lire("'activites'!A2:G")]);
+  const regle = bareme.find(([s]) => s && s.trim().toLowerCase() === sport.trim().toLowerCase());
+  if (!regle) return { erreur: "Sport absent du barème." };
+
+  const dejaGagnes = activites
+    .filter((r) => r[0] !== idExclu && r[1] === discordId && r[2] === regle[0] && r[4] === jour)
+    .reduce((total, r) => total + (Number(r[5]) || 0), 0);
+  const points = Math.max(0, Math.min(Math.round(minutes * nombre(regle[1])), nombre(regle[2]) - dejaGagnes));
+  const maj = new Date().toISOString().slice(0, 19).replace("T", " ");
+
+  return { valeurs: [regle[0], minutes, jour, points, maj], activites };
+}
+
+
+
+
+
+// Déclarer une activité (pour soi uniquement)
+app.post("/api/activites", verifToken, async (req, res) => {
+  try {
+    const { erreur, valeurs, activites } = await preparerActivite(req.body, req.discordId);
+    if (erreur) return res.status(400).json({ error: erreur });
+
+    const id = Math.max(0, ...activites.map((r) => Number(r[0]) || 0)) + 1;
+    await sheets.spreadsheets.values.append({
+      spreadsheetId: SPREADSHEET_ID,
+      range: "'activites'!A:G",
+      valueInputOption: "RAW",
+      requestBody: { values: [[id, req.discordId, ...valeurs]] },
+    });
+    res.status(201).json({ id, points: valeurs[3] });
+  } catch (error) {
+    console.error("Erreur ajout activité :", error.message);
+    res.status(500).json({ error: "Ajout impossible." });
+  }
+});
+
+// Corriger une de ses activités
+app.put("/api/activites/:id", verifToken, async (req, res) => {
+  try {
+    const { erreur, valeurs, activites } = await preparerActivite(req.body, req.discordId, req.params.id);
+    if (erreur) return res.status(400).json({ error: erreur });
+
+    const index = activites.findIndex((r) => r[0] === req.params.id);
+    if (index === -1) return res.status(404).json({ error: "Activité introuvable." });
+    if (activites[index][1] !== req.discordId) {
+      return res.status(403).json({ error: "Ce n'est pas ton activité." });
+    }
+
+    await sheets.spreadsheets.values.update({
+      spreadsheetId: SPREADSHEET_ID,
+      range: `'activites'!C${index + 2}:G${index + 2}`,
+      valueInputOption: "RAW",
+      requestBody: { values: [valeurs] },
+    });
+    res.json({ points: valeurs[3] });
+  } catch (error) {
+    console.error("Erreur correction activité :", error.message);
+    res.status(500).json({ error: "Correction impossible." });
+  }
+});
+
+
+
+
 // Démarrage du serveur TOUJOURS à la fin du fichier
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`Serveur démarré sur http://localhost:${PORT}`);
 });
 
-require("./src/discord-bot");
+if (process.env.TRIGRAMME && process.env.DISCORD_BOT_TOKEN) require("./src/discord-bot");
