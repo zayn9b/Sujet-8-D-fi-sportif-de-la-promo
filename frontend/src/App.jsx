@@ -6,6 +6,7 @@ import LeaderboardPage from './pages/LeaderboardPage'
 import NotFoundPage from './pages/NotFoundPage'
 import ParticipantPage from './pages/ParticipantPage'
 import MyActivitiesPage from './pages/MyActivitiesPage'
+import AdminPage from './pages/AdminPage'
 
 function App() {
   return (
@@ -17,6 +18,7 @@ function App() {
             <Route path="/classement" element={<LeaderboardPage />} />
             <Route path="/participant/:discordId" element={<ParticipantPage />} />
             <Route path="/mes-activites" element={<MyActivitiesPage />} />
+            <Route path="/admin" element={<AdminPage />} />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>
