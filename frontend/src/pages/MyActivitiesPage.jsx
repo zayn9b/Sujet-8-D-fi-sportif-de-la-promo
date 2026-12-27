@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router'
 import { useAuth } from '../context/AuthContext'
-import { getParticipant, getSports } from '../services/api'
+import { addActivity, getParticipant, getSports } from '../services/api' // NOUVEAU : addActivity
 import { formatDate } from '../lib/format'
 import { Loading } from '../components/common'
+
+
+function today() {
+  return new Date().toLocaleDateString('sv-SE')
+}
 
 export default function MyActivitiesPage() {
   const { currentUser, loading } = useAuth()
@@ -11,21 +16,62 @@ export default function MyActivitiesPage() {
   const [activities, setActivities] = useState(null)
   const [sports, setSports] = useState([])
 
-  // Liste des sports, chargée une fois
+  const [sport, setSport] = useState('')
+  const [duree, setDuree] = useState('')
+  const [jour, setJour] = useState(today())
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+  const [sending, setSending] = useState(false)
+
+
   useEffect(() => {
     getSports().then((list) => setSports(list))
   }, [])
 
-  // Mes activités : chargées dès qu'on sait qui est connecté
+  function loadActivities() {
+    getParticipant(currentUser.discord_id).then((data) => setActivities(data ? data.activites : []))
+  }
+
   useEffect(() => {
     if (!currentUser) return
-    getParticipant(currentUser.discord_id).then((data) => setActivities(data ? data.activites : []))
+    loadActivities()
   }, [currentUser])
 
-  // Renvoie le nom d'un sport ('randonnee' → 'Randonnée')
   function sportLabel(sportId) {
     const found = sports.find((s) => s.id === sportId)
     return found ? found.label : sportId
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault() 
+    setError('')
+    setSuccess('')
+
+    const minutes = Number(duree)
+    if (!sport) {
+      setError('Choisis un sport.')
+      return
+    }
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
+      setError('La durée doit être un nombre entier entre 1 et 1440 minutes.')
+      return
+    }
+    if (!jour) {
+      setError('Choisis une date.')
+      return
+    }
+
+    setSending(true)
+    try {
+      const result = await addActivity({ sport, duree: minutes, jour })
+      setSuccess(`Activité ajoutée : ${result.points} points gagnés.`)
+      setDuree('')
+      loadActivities() // on recharge la liste pour voir la nouvelle activité
+    } catch (err) {
+      setError(err.message) // message du backend (ex : "Sport absent du barème.")
+    } finally {
+      setSending(false)
+    }
   }
 
   // Cas 1 : on vérifie encore la connexion
@@ -44,8 +90,69 @@ export default function MyActivitiesPage() {
       <h1 className="text-5xl font-extrabold uppercase">Mes activités</h1>
       <p className="mt-2 text-muted-foreground">Déclare et corrige tes séances de sport.</p>
 
+      {/* NOUVEAU : formulaire de déclaration */}
+      <form onSubmit={handleSubmit} className="mt-6 rounded-xl border bg-card p-6 shadow-card">
+        <h2 className="text-2xl font-bold uppercase">Déclarer une activité</h2>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Sport
+            <select
+              value={sport}
+              onChange={(e) => setSport(e.target.value)}
+              className="rounded-lg border bg-background px-3 py-2"
+            >
+              <option value="">-- Choisir --</option>
+              {sports.map((s) => (
+                <option key={s.id} value={s.id}>{s.label}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Durée (minutes)
+            <input
+              type="number"
+              min="1"
+              max="1440"
+              value={duree}
+              onChange={(e) => setDuree(e.target.value)}
+              className="rounded-lg border bg-background px-3 py-2"
+            />
+          </label>
+
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Jour
+            <input
+              type="date"
+              max={today()}
+              value={jour}
+              onChange={(e) => setJour(e.target.value)}
+              className="rounded-lg border bg-background px-3 py-2"
+            />
+          </label>
+        </div>
+
+        {/* Messages d'erreur et de réussite */}
+        {error && (
+          <p className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>
+        )}
+        {success && (
+          <p className="mt-4 rounded-lg bg-accent/20 px-3 py-2 text-sm">{success}</p>
+        )}
+
+        <button
+          type="submit"
+          disabled={sending}
+          className="mt-4 h-11 rounded-lg bg-accent px-6 font-semibold text-accent-foreground hover:opacity-90 disabled:opacity-50"
+        >
+          {sending ? 'Envoi…' : 'Déclarer'}
+        </button>
+      </form>
+
       {/* Liste de mes activités */}
-      <div className="mt-6 overflow-hidden rounded-xl border bg-card shadow-card">
+      <h2 className="mt-10 text-2xl font-bold uppercase">Mon historique</h2>
+      <div className="mt-4 overflow-hidden rounded-xl border bg-card shadow-card">
         {!activities ? (
           <Loading />
         ) : activities.length === 0 ? (
