@@ -1,32 +1,49 @@
-// Connexion SIMULÉE pour la démo.
-// Sera remplacée par la vraie connexion Discord (tâche auth-discord).
-import { createContext, useContext, useState } from 'react'
-
-// Deux comptes de démonstration
-const DEMO_USERS = {
-  user: { id: '1', username: 'maxime.b', avatarUrl: null, role: 'user' },
-  admin: { id: '2', username: 'ines.swim', avatarUrl: null, role: 'admin' },
-}
+// Connexion de l'utilisateur via Discord.
+// Garde en mémoire qui est connecté, pour tous les composants du site.
+import { createContext, useContext, useEffect, useState } from 'react'
+import { getMe, saveToken, logoutRequest, LOGIN_URL } from '../services/api'
 
 // La "boîte" partagée
 const AuthContext = createContext(null)
 
-// Fournit la boîte à tous les composants qu'il entoure
 export function AuthProvider({ children }) {
-  // currentUser = l'utilisateur connecté (null = personne)
+  // currentUser = { discord_id, username, role } ou null si personne n'est connecté
   const [currentUser, setCurrentUser] = useState(null)
+  // loading = true pendant qu'on vérifie la connexion au démarrage
+  const [loading, setLoading] = useState(true)
 
-  // type = "user" ou "admin"
-  function login(type = 'user') {
-    setCurrentUser(DEMO_USERS[type])
+  // Au démarrage du site
+  useEffect(() => {
+    // 1. Retour de Discord : le token est-il dans l'adresse ?
+    const params = new URLSearchParams(window.location.search)
+    const tokenInUrl = params.get('token')
+
+    if (tokenInUrl) {
+      saveToken(tokenInUrl)
+      // On efface le token de l'adresse, sans recharger la page
+      window.history.replaceState(null, '', window.location.pathname)
+    }
+
+    // 2. On demande au backend qui est connecté
+    getMe()
+      .then((user) => setCurrentUser(user))
+      .catch(() => setCurrentUser(null))
+      .finally(() => setLoading(false))
+  }, [])
+
+  // Connexion : on part vers la page Discord (via le backend)
+  function login() {
+    window.location.href = LOGIN_URL
   }
 
-  function logout() {
+  // Déconnexion : le backend fait expirer la session, puis on oublie l'utilisateur
+  async function logout() {
+    await logoutRequest()
     setCurrentUser(null)
   }
 
   return (
-    <AuthContext.Provider value={{ currentUser, login, logout }}>
+    <AuthContext.Provider value={{ currentUser, loading, login, logout }}>
       {children}
     </AuthContext.Provider>
   )

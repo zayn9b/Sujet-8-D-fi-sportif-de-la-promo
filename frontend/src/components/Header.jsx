@@ -13,12 +13,12 @@ function navClass({ isActive }) {
 
 // Menu affiché en haut de toutes les pages
 export default function Header() {
-  const { currentUser, login, logout } = useAuth()
-  const navigate = useNavigate() 
+  const { currentUser, loading, login, logout } = useAuth()
+  const navigate = useNavigate()
 
   function handleLogout() {
     logout()
-    navigate('/') 
+    navigate('/')
   }
 
   return (
@@ -42,7 +42,7 @@ export default function Header() {
         </nav>
 
         <div className="ml-auto flex items-center gap-3">
-          {currentUser ? (
+          {loading ? null : currentUser ? (
             <>
               <span className="flex items-center gap-2 text-sm font-medium">
                 <UserAvatar user={currentUser} size={32} />
