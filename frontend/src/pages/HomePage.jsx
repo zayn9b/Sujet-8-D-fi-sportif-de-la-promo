@@ -94,15 +94,15 @@ export default function HomePage() {
           <div className="mt-6 grid gap-4 sm:grid-cols-3">
             {top.map((participant) => (
               <Link
-                key={participant.id}
-                to={`/participant/${participant.id}`}
+                key={participant.discord_id}
+               to={`/participant/${participant.discord_id}`}
                 className="flex items-center gap-4 rounded-xl border bg-card p-5 shadow-card transition hover:-translate-y-0.5"
               >
                 <RankBadge rank={participant.rank} />
                 <UserAvatar user={participant} size={48} />
                 <div>
                   <p className="font-semibold">{participant.username}</p>
-                  <p className="font-display text-2xl font-bold">{participant.totalPoints} pts</p>
+                  <p className="font-display text-2xl font-bold">{participant.total_points} pts</p>
                 </div>
               </Link>
             ))}
