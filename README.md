@@ -104,11 +104,11 @@ Barème défini par le groupe, faute de barème fourni. Les valeurs restent modi
 
 | sport | points_par_minute | plafond_quotidien |
 | :--- | :--- | :--- |
-| course | 1 | 60 |
-| velo | 0,5 | 60 |
-| natation | 1,5 | 60 |
-| musculation | 0,8 | 50 |
-| football | 0,8 | 60 |
-| basketball | 0,8 | 60 |
-| randonnee | 0,5 | 80 |
-| yoga | 0,5 | 40 |
+| course | 1 | 120 |
+| velo | 1 | 120 |
+| natation | 1 | 120 |
+| musculation | 1 | 120 |
+| football | 1 | 120 |
+| basketball | 1 | 120 |
+| randonnee | 1 | 120 |
+| yoga | 1 | 60 |
