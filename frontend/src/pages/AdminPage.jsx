@@ -6,6 +6,7 @@ import { Loading } from '../components/common'
 import ParticipantsTab from '../components/admin/ParticipantsTab'
 import ActivitiesTab from '../components/admin/ActivitiesTab'
 import ScoringTab from '../components/admin/ScoringTab'
+import ResetTab from '../components/admin/ResetTab'
 
 // Les onglets de la page
 const TABS = [
@@ -68,7 +69,7 @@ export default function AdminPage() {
                 {tab === 'participants' && <ParticipantsTab />}
                 {tab === 'activites' && <ActivitiesTab />}
                 {tab === 'bareme' && <ScoringTab />}
-                {tab === 'reset' && <p className="text-muted-foreground">Onglet en construction.</p>}
+                {tab === 'reset' && <ResetTab />}
             </div>
         </div>
     )
