@@ -28,7 +28,7 @@ export default function LeaderboardPage() {
   // Les boutons du filtre : "Tous les sports" + un bouton par sport
   const filters = [{ id: 'all', label: 'Tous les sports' }, ...sports]
 
-  // NOUVEAU : quand un sport est choisi, on cache ceux qui ont 0 point dans ce sport
+  // Quand un sport est choisi, on cache ceux qui ont 0 point dans ce sport
   const visibleRows = !rows || sport === 'all' ? rows : rows.filter((row) => row.total_points > 0)
 
   return (
@@ -58,7 +58,7 @@ export default function LeaderboardPage() {
         {!visibleRows ? (
           <Loading />
         ) : visibleRows.length === 0 ? (
-          // NOUVEAU : message si personne n'a de points dans ce sport
+          // Message si personne n'a de points dans ce sport
           <p className="py-10 text-center text-muted-foreground">Aucune activité pour ce sport</p>
         ) : (
           <table className="w-full text-left">
@@ -74,9 +74,19 @@ export default function LeaderboardPage() {
                 <tr
                   key={row.discord_id}
                   onClick={() => navigate(`/participant/${row.discord_id}`)}
-                  className={`cursor-pointer border-t hover:bg-muted/60 ${row.rank <= 3 ? 'bg-accent/15 font-semibold' : ''}`}
+                  // Fond vert seulement pour le top 3 qui a des points
+                  className={`cursor-pointer border-t hover:bg-muted/60 ${row.rank <= 3 && row.total_points > 0 ? 'bg-accent/15 font-semibold' : ''}`}
                 >
-                  <td className="p-3"><RankBadge rank={row.rank} /></td>
+                  <td className="p-3">
+                    {row.total_points > 0 ? (
+                      <RankBadge rank={row.rank} />
+                    ) : (
+                      // Pas de médaille pour ceux qui n'ont aucun point : badge gris avec le rang
+                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-muted font-display text-lg font-bold text-muted-foreground">
+                        {row.rank}
+                      </span>
+                    )}
+                  </td>
                   <td className="p-3">
                     <span className="flex items-center gap-3">
                       <UserAvatar user={row} size={36} />
