@@ -49,3 +49,58 @@ export async function getParticipant(discordId) {
   participant.activites.sort((a, b) => String(b.jour).localeCompare(String(a.jour)))
   return participant
 }
+
+// ===== Connexion =================================================
+
+// Nom sous lequel le token est rangé dans la mémoire du navigateur
+const TOKEN_KEY = 'token'
+
+export function getToken() {
+  return localStorage.getItem(TOKEN_KEY)
+}
+
+export function saveToken(token) {
+  localStorage.setItem(TOKEN_KEY, token)
+}
+
+export function removeToken() {
+  localStorage.removeItem(TOKEN_KEY)
+}
+
+// Adresse qui lance la connexion Discord (gérée par le backend)
+export const LOGIN_URL = `${API_URL}/api/connexion`
+
+// Qui est connecté ? (GET /api/moi)
+// Renvoie null si pas de token, ou si le backend le refuse (expiré ou invalide)
+export async function getMe() {
+  const token = getToken()
+  if (!token) return null
+
+  const res = await fetch(`${API_URL}/api/moi`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+
+  // Token refusé : on l'oublie
+  if (res.status === 401) {
+    removeToken()
+    return null
+  }
+  if (!res.ok) throw new Error('Impossible de vérifier la connexion')
+  return res.json()
+}
+
+// Déconnexion (POST /api/deconnexion) : le backend fait expirer la session
+export async function logoutRequest() {
+  const token = getToken()
+  if (token) {
+    try {
+      await fetch(`${API_URL}/api/deconnexion`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      })
+    } catch {
+      // Si le serveur ne répond pas, on se déconnecte quand même côté site
+    }
+  }
+  removeToken()
+}

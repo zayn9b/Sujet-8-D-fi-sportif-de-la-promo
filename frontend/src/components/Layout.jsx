@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router'
 import Header from './Header'
-import DevSwitcher from './DevSwitcher'
 
+// Cadre commun à toutes les pages : menu en haut, page en dessous
 export default function Layout() {
   return (
     <div className="min-h-screen">
@@ -10,10 +10,6 @@ export default function Layout() {
       <main>
         <Outlet />
       </main>
-
-      {/* Outil de démo : à SUPPRIMER quand la connexion Discord fonctionnera */}
-     
-      {import.meta.env.DEV && <DevSwitcher />}
     </div>
   )
 }

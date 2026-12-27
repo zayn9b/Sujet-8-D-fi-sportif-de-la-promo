@@ -186,8 +186,8 @@ app.get("/api/participants/:discord_id", async (req, res) => {
       discord_id: targetId,
       username: userRow ? userRow[1] : "Inconnu",
       date_dern_maj: (activitiesRes.data.values || [])
-  .filter((r) => r[1] === targetId)
-  .map((r) => r[6]).filter(Boolean).sort().at(-1) || null,
+        .filter((r) => r[1] === targetId)
+        .map((r) => r[6]).filter(Boolean).sort().at(-1) || null,
       total_points: totalPoints,
       activites: userActivities,
     });
@@ -218,9 +218,9 @@ app.get("/api/classement", async (req, res) => {
 
     const usersRows = usersResponse.data.values || [];
     const config = await lire("'Config'!A2:B");
-const mois = config.find(([cle]) => cle === "mois_actif")?.[1];
-const activitiesRows = (activitiesResponse.data.values || [])
-  .filter((r) => !mois || String(r[4] || "").startsWith(mois));
+    const mois = config.find(([cle]) => cle === "mois_actif")?.[1];
+    const activitiesRows = (activitiesResponse.data.values || [])
+      .filter((r) => !mois || String(r[4] || "").startsWith(mois));
     const scores = new Map();
 
     for (const [discordId, username] of usersRows) {
@@ -258,8 +258,8 @@ const activitiesRows = (activitiesResponse.data.values || [])
 
       participant.total_points += numericPoints;
       if (updatedAt && (!participant.date_dern_maj || updatedAt > participant.date_dern_maj)) {
-  participant.date_dern_maj = updatedAt;
-}
+        participant.date_dern_maj = updatedAt;
+      }
     }
 
     const classement = [...scores.values()].sort(
@@ -308,8 +308,22 @@ async function verifToken(req, res, next) {
   }
 }
 
-app.get("/api/moi", verifToken, (req, res) => {
-  res.json({ discord_id: req.discordId });
+// Qui est connecté ? Renvoie l'identifiant, le pseudo et le rôle
+app.get("/api/moi", verifToken, async (req, res) => {
+  try {
+    // Colonnes A à C de "utilisateurs" : discord_id, username, role
+    const utilisateurs = await lire("'utilisateurs'!A2:C");
+    const ligne = utilisateurs.find(([id]) => id === req.discordId) || [];
+
+    res.json({
+      discord_id: req.discordId,
+      username: ligne[1] || "Inconnu",
+      role: ligne[2] || "participant",
+    });
+  } catch (error) {
+    console.error("Erreur /api/moi :", error.message);
+    res.status(500).json({ error: "Impossible de charger l'utilisateur." });
+  }
 });
 
 
@@ -344,7 +358,7 @@ async function preparerActivite(body, discordId, idExclu) {
   const { sport, duree, jour } = body || {};
   const minutes = Number(duree);
   if (typeof sport !== "string" || !Number.isInteger(minutes) || minutes < 1 || minutes > 1440
-      || !/^\d{4}-\d{2}-\d{2}$/.test(jour)) {
+    || !/^\d{4}-\d{2}-\d{2}$/.test(jour)) {
     return { erreur: "Sport, durée ou jour invalide." };
   }
 
@@ -479,7 +493,8 @@ admin.put("/bareme", async (req, res) => {
       valueInputOption: "RAW", requestBody: { values },
     });
   } else {
-await ecrire([{ range: `'Bareme'!A${index + 2}:C${index + 2}`, values }]);  }
+    await ecrire([{ range: `'Bareme'!A${index + 2}:C${index + 2}`, values }]);
+  }
   res.json({ ok: true });
 });
 
@@ -494,7 +509,7 @@ admin.post("/remise-a-zero", async (req, res) => {
     .map((a) => ({ range: a.range, values: [[0]] }));
   if (data.length) await ecrire(data);
   res.json({ activites_remises_a_zero: data.length });
-}); 
+});
 
 
 
