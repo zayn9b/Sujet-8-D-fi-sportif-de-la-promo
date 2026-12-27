@@ -181,3 +181,9 @@ export async function getActiveSessions() {
   const { connectes } = await authFetch('/api/admin/sessions')
   return connectes
 }
+
+// Liste des utilisateurs avec leur rôle ===================================
+export async function getUsers() {
+  const { utilisateurs } = await authFetch('/api/admin/utilisateurs')
+  return utilisateurs
+}
