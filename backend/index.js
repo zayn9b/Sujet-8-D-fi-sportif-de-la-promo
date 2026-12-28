@@ -31,7 +31,7 @@ app.get("/health", (req, res) => {
   res.json({ ok: true, message: "Serveur Défi Sportif opérationnel !" });
 });
 
-// Route de test pour lire l'onglet activites du Google Sheet
+/* Route de test pour lire l'onglet activites du Google Sheet
 app.get("/api/test-sheets", async (req, res) => {
   try {
     const response = await sheets.spreadsheets.values.get({
@@ -43,7 +43,7 @@ app.get("/api/test-sheets", async (req, res) => {
     console.error("Erreur Google Sheets :", error.message);
     res.status(500).json({ error: error.message });
   }
-});
+});*/
 
 // 1. Redirection vers la vraie page d'autorisation Discord
 app.get("/api/connexion", (req, res) => {
