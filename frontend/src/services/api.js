@@ -1,7 +1,3 @@
-// Accès aux données du site : appels au backend Node.
-// Les pages n'appellent jamais fetch directement : tout passe par ce fichier.
-
-// Adresse du backend
 const API_URL = 'http://localhost:5000'
 
 // Liste des sports (provisoire : doit correspondre aux noms de l'onglet Bareme)
@@ -107,7 +103,6 @@ export async function logoutRequest() {
 
 // ===== Mes activités =====
 
-// Envoie une demande protégée au backend : ajoute le token et lit la réponse.
 
 async function authFetch(path, options = {}) {
   const res = await fetch(`${API_URL}${path}`, {
@@ -127,9 +122,7 @@ async function authFetch(path, options = {}) {
   return data
 }
 
-// Déclarer une activité (POST /api/activites)
-// activity = { sport, duree, jour }, par exemple { sport: 'velo', duree: 45, jour: '2026-12-27' }
-// Le backend calcule les points avec le barème et le plafond
+
 export function addActivity(activity) {
   return authFetch('/api/activites', {
     method: 'POST',
@@ -143,4 +136,54 @@ export function updateActivity(id, activity) {
     method: 'PUT',
     body: JSON.stringify(activity),
   })
+}
+
+
+// ===== Administration =====
+
+export async function getScoring() {
+  const { bareme } = await authFetch('/api/admin/bareme')
+  return bareme
+}
+
+// Définir le barème d'un sport (PUT /api/admin/bareme)
+export function updateScoring(sport, points_par_minute, plafond_quotidien) {
+  return authFetch('/api/admin/bareme', {
+    method: 'PUT',
+    body: JSON.stringify({ sport, points_par_minute, plafond_quotidien }),
+  })
+}
+
+// Modifier l'activité de n'importe quel participant 
+export function adminUpdateActivity(id, activity) {
+  return authFetch(`/api/admin/activites/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(activity),
+  })
+}
+
+// Déconnecter un utilisateur : toutes ses sessions expirent ===================================
+export function adminLogoutUser(discordId) {
+  return authFetch(`/api/admin/deconnecter/${encodeURIComponent(discordId)}`, {
+    method: 'POST',
+  })
+}
+
+// Remettre à zéro le classement du mois actif ==================================
+export function resetLeaderboard() {
+  return authFetch('/api/admin/remise-a-zero', {
+    method: 'POST',
+  })
+}
+
+// Liste des discord_id actuellement connectés======================================
+export async function getActiveSessions() {
+  const { connectes } = await authFetch('/api/admin/sessions')
+  return connectes
+}
+
+// Liste des utilisateurs avec leur rôle ===================================
+export async function getUsers() {
+  const { utilisateurs } = await authFetch('/api/admin/utilisateurs')
+  return utilisateurs
 }

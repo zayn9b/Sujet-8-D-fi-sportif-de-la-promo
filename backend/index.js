@@ -308,6 +308,7 @@ async function verifToken(req, res, next) {
   }
 }
 
+
 // Qui est connecté ? Renvoie l'identifiant, le pseudo et le rôle
 app.get("/api/moi", verifToken, async (req, res) => {
   try {
@@ -466,6 +467,41 @@ admin.put("/activites/:id", async (req, res) => {
   res.json({ points: valeurs[3] });
 });
 
+// Liste des utilisateurs avec leur rôle (pour l'onglet Participants)
+admin.get("/utilisateurs", async (req, res) => {
+  try {
+    const lignes = await lire("'utilisateurs'!A2:C"); // discord_id, username, role
+    const utilisateurs = lignes
+      .filter(([discordId]) => discordId) // on ignore les lignes vides
+      .map(([discord_id, username, role]) => ({
+        discord_id,
+        username: username || "Anonyme",
+        role: role || "participant",
+      }));
+    res.json({ utilisateurs });
+  } catch (error) {
+    console.error("Erreur lecture utilisateurs :", error.message);
+    res.status(500).json({ error: "Impossible de lire les utilisateurs." });
+  }
+});
+//Liste des discord_id qui ont au moins une session encore valide=============================
+admin.get("/sessions", async (req, res) => {
+  try {
+    const maintenant = new Date();
+    const lignes = await lire("'sessions'!A2:C"); // token, discord_id, expires_at
+
+    const connectes = lignes
+      .filter(([, discordId, expiration]) => discordId && new Date(expiration) > maintenant)
+      .map(([, discordId]) => discordId);
+
+    // new Set(...) enlève les doublons (une personne peut avoir plusieurs sessions)
+    res.json({ connectes: [...new Set(connectes)] });
+  } catch (error) {
+    console.error("Erreur lecture sessions :", error.message);
+    res.status(500).json({ error: "Impossible de lire les sessions." });
+  }
+});
+
 // Déconnecter un utilisateur
 admin.post("/deconnecter/:discordId", async (req, res) => {
   const maintenant = new Date().toISOString();
@@ -476,7 +512,23 @@ admin.post("/deconnecter/:discordId", async (req, res) => {
   if (data.length) await ecrire(data);
   res.json({ sessions_fermees: data.length });
 });
-
+// Lire le barème actuel (pour l'afficher dans l'administration)
+admin.get("/bareme", async (req, res) => {
+  try {
+    const lignes = await lire("'Bareme'!A2:C");
+    const bareme = lignes
+      .filter(([sport]) => sport) // on ignore les lignes vides
+      .map(([sport, points_par_minute, plafond_quotidien]) => ({
+        sport,
+        points_par_minute: nombre(points_par_minute) || 0,
+        plafond_quotidien: nombre(plafond_quotidien) || 0,
+      }));
+    res.json({ bareme });
+  } catch (error) {
+    console.error("Erreur lecture barème :", error.message);
+    res.status(500).json({ error: "Impossible de lire le barème." });
+  }
+});
 // Définir le barème d'un sport
 admin.put("/bareme", async (req, res) => {
   const { sport, points_par_minute, plafond_quotidien } = req.body || {};
