@@ -23,7 +23,8 @@ export default function HomePage() {
 
   // NOUVEAU : à l'ouverture de la page, on charge le classement et on garde les 3 premiers
   useEffect(() => {
-    getLeaderboard().then((ranking) => setTop(ranking.slice(0, 3)))
+    // On garde seulement ceux qui ont des points, puis les 3 premiers
+    getLeaderboard().then((ranking) => setTop(ranking.filter((p) => p.total_points > 0).slice(0, 3)))
   }, [])
 
   return (
@@ -90,12 +91,16 @@ export default function HomePage() {
         {/* Si top vaut null : chargement. Sinon : les 3 cartes. */}
         {!top ? (
           <Loading />
+        ) : top.length === 0 ? (
+          <p className="mt-6 rounded-xl border border-dashed py-10 text-center text-muted-foreground">
+            Personne n'a encore de points ce mois-ci. À toi de lancer le défi !
+          </p>
         ) : (
           <div className="mt-6 grid gap-4 sm:grid-cols-3">
             {top.map((participant) => (
               <Link
                 key={participant.discord_id}
-               to={`/participant/${participant.discord_id}`}
+                to={`/participant/${participant.discord_id}`}
                 className="flex items-center gap-4 rounded-xl border bg-card p-5 shadow-card transition hover:-translate-y-0.5"
               >
                 <RankBadge rank={participant.rank} />
