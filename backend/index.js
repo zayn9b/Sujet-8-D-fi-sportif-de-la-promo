@@ -122,7 +122,7 @@ app.get("/api/auth/callback", async (req, res) => {
     await sheets.spreadsheets.values.append({
       spreadsheetId: SPREADSHEET_ID,
       range: "'sessions'!A:C",
-      valueInputOption: "USER_ENTERED",
+      valueInputOption: "RAW",
       requestBody: {
         values: [[sessionToken, discordUser.id, expiresAt]],
       },
