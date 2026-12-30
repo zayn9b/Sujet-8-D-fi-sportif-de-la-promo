@@ -103,3 +103,48 @@ Le plafond s'applique par participant, par sport et par jour.
 - **Static Site** (dossier `frontend`) : `npm install && npm run build`, dossier publié `dist`, variable `VITE_API_URL`, règle de réécriture `/*` vers `/index.html`.
 - Ajouter `https://defi-sportif-api.onrender.com/api/auth/callback` aux redirections Discord.
  
+## Guide de test pour le professeur
+ 
+Aucune installation nécessaire. Comptez quelques minutes, avec un compte Discord.
+ 
+### 1. Accès
+ 
+- Ouvrir le site : https://sujet-8-d-fi-sportif-de-la-promo-1.onrender.com
+- Attendre environ 1 minute au premier chargement si le serveur est en veille.
+- Utiliser de préférence un autre navigateur que Chrome, qui peut afficher une alerte « Site dangereux » à la connexion. Edge c'est parfait !
+- Rejoindre notre serveur Discord (invitation envoyée)
+ 
+### 2. Sans connexion
+ 
+1. Consulter l'accueil.
+2. Ouvrir **Classement** et filtrer par sport.
+3. Cliquer sur un participant pour voir ses activités, son total et la dernière mise à jour.
+ 
+### 3. Connecté
+ 
+1. Cliquer sur **Se connecter avec Discord**, puis autoriser.
+2. Ouvrir **Modifier** et déclarer une activité, par exemple 20 min de yoga à la date du jour.
+3. Corriger cette activité.
+4. Vérifier les points dans **Classement**.
+ 
+### 4. Bot Discord
+ 
+Sur le serveur de test, après s'être connecté au site :
+ 
+1. `/abc-classement` : le classement doit être le même que sur le site.
+2. `/abc-points` : choisir un participant.
+3. `/abc-declarer` : par exemple `sport` = course, `duree` = 30. La réponse n'est visible que par vous.
+ 
+### 5. Administration
+ 
+1. Après votre première connexion, prévenez-nous : nous vous donnerons le rôle `admin`.
+2. Rafraîchir la page, puis ouvrir **Administration**.
+3. Onglet **Participants** : voir qui est connecté, déconnecter un utilisateur.
+4. Onglet **Activités** : corriger l'activité d'un autre participant.
+5. Onglet **Barème** : modifier les points d'un sport.
+6. Onglet **Remise à zéro** : à tester en dernier, car l'action est définitive.
+ 
+### 6. Session expirée ou fermée
+ 
+Dans **Participants**, déconnecter votre propre compte, puis essayer `/abc-declarer` : le bot refuse et demande de se reconnecter sur le site.
+ 
